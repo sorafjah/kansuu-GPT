@@ -1,0 +1,919 @@
+# 関数グラフ・シミュレーター
+
+以下の2ファイルをリポジトリ直下に置いてください。
+
+---
+
+## index.html
+
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>関数グラフ・シミュレーター（比例・反比例・一次・二次）</title>
+
+  <!-- Chart.js（CDN） -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#111a33;
+      --panel2:#0f1730;
+      --text:#e8eefc;
+      --muted:#a9b7e6;
+      --line:#7aa2ff;
+      --line2:#7aa2ff;
+      --accent:#56e39f;
+      --danger:#ff6b6b;
+      --grid:rgba(232,238,252,0.18);
+      --axis:rgba(232,238,252,0.45);
+      --shadow: 0 10px 25px rgba(0,0,0,0.35);
+      --radius: 16px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: radial-gradient(1200px 800px at 20% 10%, #162457 0%, var(--bg) 50%, #070a14 100%);
+      color:var(--text);
+      min-height:100vh;
+    }
+
+    .wrap{max-width:1100px;margin:0 auto;padding:18px;}
+
+    header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:14px;
+    }
+
+    h1{font-size:20px;margin:0;letter-spacing:0.02em;}
+    .sub{color:var(--muted);font-size:13px;line-height:1.5;margin-top:6px;}
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.03) 100%);
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+
+    .topbar{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:14px 14px 10px;
+      background: rgba(0,0,0,0.15);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+    }
+
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;}
+
+    .tab{
+      appearance:none;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.04);
+      color:var(--text);
+      padding:8px 10px;
+      border-radius:999px;
+      cursor:pointer;
+      font-size:13px;
+      transition: transform .05s ease, background .15s ease, border-color .15s ease;
+      user-select:none;
+      white-space:nowrap;
+    }
+    .tab:hover{background: rgba(255,255,255,0.07)}
+    .tab:active{transform: translateY(1px)}
+    .tab.active{
+      background: rgba(86,227,159,0.14);
+      border-color: rgba(86,227,159,0.55);
+    }
+
+    .rightActions{display:flex;gap:8px;flex-wrap:wrap;}
+
+    .btn{
+      appearance:none;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.04);
+      color:var(--text);
+      padding:8px 10px;
+      border-radius:10px;
+      cursor:pointer;
+      font-size:13px;
+    }
+    .btn:hover{background: rgba(255,255,255,0.07)}
+
+    .grid{
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:14px;
+      padding:14px;
+    }
+
+    @media (max-width: 920px){
+      .grid{grid-template-columns:1fr;}
+    }
+
+    .panel{
+      background: rgba(0,0,0,0.18);
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius: 14px;
+      padding:14px;
+    }
+
+    .equation{
+      font-size:18px;
+      margin:0 0 10px;
+      padding:10px 12px;
+      border-radius:12px;
+      background: rgba(0,0,0,0.25);
+      border:1px solid rgba(255,255,255,0.10);
+      line-height:1.6;
+    }
+
+    .note{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 12px;}
+
+    .row{display:flex;align-items:center;gap:10px;margin:10px 0;}
+    .row label{min-width:38px;color:var(--muted);font-size:13px;}
+
+    input[type="range"]{width:100%;}
+
+    .val{
+      min-width:90px;
+      text-align:right;
+      font-variant-numeric: tabular-nums;
+      font-size:13px;
+      color:var(--text);
+      opacity:0.95;
+    }
+
+    .tiny{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:8px;
+      line-height:1.55;
+    }
+
+    .canvasWrap{
+      height:520px;
+      padding:10px;
+      background: rgba(0,0,0,0.18);
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius:14px;
+    }
+
+    @media (max-width: 920px){
+      .canvasWrap{height:460px;}
+    }
+
+    footer{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:10px;
+      line-height:1.55;
+      opacity:0.95;
+    }
+
+    .kbd{
+      display:inline-block;
+      padding:2px 6px;
+      border:1px solid rgba(255,255,255,0.18);
+      border-bottom-color: rgba(255,255,255,0.28);
+      border-radius:6px;
+      background: rgba(0,0,0,0.25);
+      font-size:11px;
+      color:var(--text);
+    }
+
+    .warn{color: #ffd166;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>関数グラフ・シミュレーター</h1>
+        <div class="sub">比例・反比例・一次関数・二次関数を、スライダーで動かして直感的に理解します（x, y は -10〜10）。</div>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="topbar">
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-type="prop">比例 <span class="kbd">y=ax</span></button>
+          <button class="tab" data-type="inv">反比例 <span class="kbd">y=a/x</span></button>
+          <button class="tab" data-type="lin">一次関数 <span class="kbd">y=ax+b</span></button>
+          <button class="tab" data-type="quad">二次関数 <span class="kbd">y=ax²</span></button>
+        </div>
+        <div class="rightActions">
+          <button class="btn" id="btnReset" title="a=1, b=0 に戻す">リセット</button>
+          <button class="btn" id="btnRandom" title="パラメータをランダムにする">ランダム</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <p class="equation" id="equation">y = x</p>
+          <p class="note" id="note">
+            スライダーで係数を動かすと、グラフがどう変わるか観察できます。
+          </p>
+
+          <!-- a スライダー -->
+          <div class="row">
+            <label for="a">a</label>
+            <input id="a" type="range" min="-10" max="10" step="0.1" value="1" />
+            <div class="val" id="aVal"></div>
+          </div>
+
+          <!-- b スライダー（一次関数のみ表示） -->
+          <div class="row" id="bRow" style="display:none;">
+            <label for="b">b</label>
+            <input id="b" type="range" min="-10" max="10" step="0.1" value="0" />
+            <div class="val" id="bVal"></div>
+          </div>
+
+          <div class="tiny" id="tips">
+            <div>・<span class="kbd">a</span> は「傾き」や「開き方（上に開く/下に開く）」に関係します。</div>
+            <div>・一次関数の <span class="kbd">b</span> は「切片（y軸と交わる高さ）」です。</div>
+            <div class="warn">・反比例は <span class="kbd">x=0</span> で定義できません（グラフは左右に分かれます）。</div>
+          </div>
+
+          <footer>
+            <div>数式の表示ルール：</div>
+            <div>・小数はできるだけ分数に変換（例：0.5 → 1/2）</div>
+            <div>・- は分数の前に出す（例：y = - 2/x）</div>
+            <div>・係数 1 は省略（y=x）、係数 -1 は「-」のみ（y=-x）</div>
+            <div>・一次関数で a=0 のときは 0x と書かず、定数だけ表示（例：y=3）</div>
+            <div>・すべて 0 のときは y=0</div>
+          </footer>
+        </div>
+
+        <div class="canvasWrap">
+          <canvas id="chart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    //  関数グラフ・シミュレーター
+    //  - Chart.js を使って描画
+    //  - 数式は「分数化」「省略」「符号位置」ルールを守って表示
+    //  - 反比例は x=0 付近を細かくサンプリングして滑らかに見えるようにする
+    // ==============================
+
+    // --- 参照 ---
+    const tabsEl = document.getElementById('tabs');
+    const aEl = document.getElementById('a');
+    const bEl = document.getElementById('b');
+    const bRowEl = document.getElementById('bRow');
+    const aValEl = document.getElementById('aVal');
+    const bValEl = document.getElementById('bVal');
+    const eqEl = document.getElementById('equation');
+    const noteEl = document.getElementById('note');
+    const btnReset = document.getElementById('btnReset');
+    const btnRandom = document.getElementById('btnRandom');
+
+    let currentType = 'prop';
+
+    // --- 小数の丸め（スライダー 0.1 刻みの誤差対策） ---
+    function round1(x){
+      return Math.round(x * 10) / 10;
+    }
+
+    // --- 最大公約数 ---
+    function gcd(a, b){
+      a = Math.abs(a); b = Math.abs(b);
+      while(b !== 0){
+        const t = a % b;
+        a = b;
+        b = t;
+      }
+      return a;
+    }
+
+    // --- 近似分数（連分数）
+    //  0.1刻みの値を主に想定。最大分母 maxDen を制限し、教育用途で読みやすい分数を優先。
+    function toRational(x, maxDen = 100){
+      // ほぼ整数なら整数扱い
+      const nearInt = Math.round(x);
+      if (Math.abs(x - nearInt) < 1e-10) return { n: nearInt, d: 1 };
+
+      // 連分数で近似
+      const sign = x < 0 ? -1 : 1;
+      let value = Math.abs(x);
+
+      let h1 = 1, h0 = 0;
+      let k1 = 0, k0 = 1;
+      let b = value;
+
+      for (let i = 0; i < 50; i++){
+        const a = Math.floor(b);
+        const h2 = a * h1 + h0;
+        const k2 = a * k1 + k0;
+        if (k2 > maxDen) break;
+
+        h0 = h1; h1 = h2;
+        k0 = k1; k1 = k2;
+
+        const frac = b - a;
+        if (frac < 1e-12) break;
+        b = 1 / frac;
+      }
+
+      let n = h1 * sign;
+      let d = k1;
+
+      // 念のため約分
+      const g = gcd(n, d);
+      n /= g; d /= g;
+
+      return { n, d };
+    }
+
+    // --- 分数/整数の表示（符号の位置ルールを守る） ---
+    // 返り値は「符号」と「絶対値部分」を分けると、式の組み立てが安全。
+    function formatNumberParts(x){
+      // x は -10〜10 程度の想定
+      const r = toRational(x);
+      const n = r.n;
+      const d = r.d;
+
+      const sign = n < 0 ? '-' : '';
+      const absN = Math.abs(n);
+
+      // 整数
+      if (d === 1){
+        return { sign, body: String(absN), isOne: absN === 1, isZero: absN === 0, isInt: true };
+      }
+
+      // 分数
+      return { sign, body: `${absN}/${d}`, isOne: (absN === d), isZero: absN === 0, isInt: false };
+    }
+
+    // --- 「係数」として表示する（1, -1 の省略を含む） ---
+    // 例）
+    //  a=1  → ''
+    //  a=-1 → '-'
+    //  a=2  → '2'
+    //  a=-1/2 → '- 1/2'
+    function formatCoefficient(x){
+      const p = formatNumberParts(x);
+      if (p.isZero) return '0';
+
+      // 1 のときは係数を省略（ただし "1/x" の 1 は省略しないので別処理する）
+      if (p.isInt && p.isOne){
+        return p.sign ? '-' : '';
+      }
+
+      // 分数で - の位置ルール: "- 1/2" のように - の後にスペース
+      if (!p.isInt && p.sign){
+        return `- ${p.body}`;
+      }
+
+      // 正の分数はそのまま
+      return p.body;
+    }
+
+    // --- 定数（b）の表示（分数も対応、負号位置ルールも対応） ---
+    // 返り値: { sign:'+'|'-'|'' , body:'...' }
+    function formatConstantTerm(x){
+      const p = formatNumberParts(x);
+      if (p.isZero) return { sign:'', body:'0' };
+
+      // 負のときは "- 3/2" のように
+      if (p.sign){
+        return { sign:'-', body: p.isInt ? p.body : p.body };
+      }
+      return { sign:'+', body: p.body };
+    }
+
+    // --- a*x の表示（比例/一次/二次で共通） ---
+    // power: 1 なら x, 2 なら x²
+    function buildAxTerm(a, power){
+      if (Math.abs(a) < 1e-12) return '';
+
+      const coef = formatCoefficient(a);
+      const xPart = (power === 1) ? 'x' : 'x²';
+
+      // coef が '' → xPart（a=1）
+      if (coef === '') return xPart;
+
+      // coef が '-' → -xPart（a=-1）
+      if (coef === '-') return `-${xPart}`;
+
+      // それ以外 → 2x, 1/2x, - 1/2x など
+      // ※見やすさのため「係数と変数の間に * は付けない」
+      return `${coef}${xPart}`;
+    }
+
+    // --- 反比例 a/x の表示（小数係数は p/(q x) 形式にして読みやすく） ---
+    function buildAOverX(a){
+      if (Math.abs(a) < 1e-12) return '0';
+
+      const r = toRational(a);
+      const n = r.n; // 符号あり
+      const d = r.d;
+
+      // a が整数
+      if (d === 1){
+        const absN = Math.abs(n);
+        const sign = n < 0 ? '- ' : '';
+
+        // 1/x の 1 は省略しない
+        if (absN === 1){
+          return `${sign}1/x`;
+        }
+        return `${sign}${absN}/x`;
+      }
+
+      // a が分数 n/d のとき
+      // (n/d)/x = n/(d x) として表示
+      const sign = n < 0 ? '- ' : '';
+      const absN = Math.abs(n);
+      return `${sign}${absN}/(${d}x)`;
+    }
+
+    // --- 数式文字列を作る（厳格ルールを反映） ---
+    function buildEquation(type, a, b){
+      // 誤差対策
+      a = round1(a); b = round1(b);
+
+      if (type === 'prop'){
+        // y = ax
+        const ax = buildAxTerm(a, 1);
+        if (!ax) return 'y = 0';
+        return `y = ${ax}`;
+      }
+
+      if (type === 'inv'){
+        // y = a/x
+        const body = buildAOverX(a);
+        if (body === '0') return 'y = 0';
+        return `y = ${body}`;
+      }
+
+      if (type === 'lin'){
+        // y = ax + b
+        const ax = buildAxTerm(a, 1);
+        const c = formatConstantTerm(b);
+
+        // すべて 0
+        if (!ax && Math.abs(b) < 1e-12) return 'y = 0';
+
+        // a=0 のときは定数のみ（0x と書かない）
+        if (!ax){
+          // b は 0 ではない
+          const p = formatNumberParts(b);
+          if (p.sign){
+            // 負号は分数の前に
+            if (!p.isInt) return `y = - ${p.body}`;
+            return `y = -${p.body}`;
+          }
+          return `y = ${p.body}`;
+        }
+
+        // b=0 のときは ax のみ
+        if (Math.abs(b) < 1e-12){
+          return `y = ${ax}`;
+        }
+
+        // b あり：符号を自然に
+        // 例）y = 2x + 3, y = -x - 1/2
+        const p = formatNumberParts(b);
+        if (!p.sign){
+          return `y = ${ax} + ${p.body}`;
+        }
+        // 負のとき：分数は "- 1/2"
+        if (!p.isInt) return `y = ${ax} - ${p.body}`;
+        return `y = ${ax} - ${p.body}`;
+      }
+
+      if (type === 'quad'){
+        // y = ax^2
+        const ax2 = buildAxTerm(a, 2);
+        if (!ax2) return 'y = 0';
+        return `y = ${ax2}`;
+      }
+
+      return 'y = 0';
+    }
+
+    // --- x 値の生成 ---
+    function range(start, end, step){
+      const out = [];
+      for (let x = start; x <= end + 1e-12; x += step){
+        out.push(+x.toFixed(6));
+      }
+      return out;
+    }
+
+    // 反比例用：x=0 付近を細かく刻む（小さい a でも途切れず境界まで見えるように）
+    // 目的：
+    // - x=0 付近で y が急変するので、点が粗いと「途切れた」ように見える。
+    // - そのため、0 付近を多めにサンプリングして滑らかにする。
+    function xSamplesForInverse(){
+      const parts = [];
+      // 左側
+      parts.push(...range(-10, -1, 0.05));
+      parts.push(...range(-1, -0.2, 0.01));
+      parts.push(...range(-0.2, -0.02, 0.002));
+      parts.push(...range(-0.02, -0.001, 0.0005));
+      // 右側
+      parts.push(...range(0.001, 0.02, 0.0005));
+      parts.push(...range(0.02, 0.2, 0.002));
+      parts.push(...range(0.2, 1, 0.01));
+      parts.push(...range(1, 10, 0.05));
+      return parts;
+    }
+
+    // --- y を計算（y範囲外はクリップ表示用に制御） ---
+    const X_MIN = -10, X_MAX = 10, Y_MIN = -10, Y_MAX = 10;
+
+    function clampY(y){
+      return Math.max(Y_MIN, Math.min(Y_MAX, y));
+    }
+
+    // 反比例は左右に分けて描き、範囲外（|y|>10）に入る手前で境界点を追加
+    function buildInverseData(a){
+      const xs = xSamplesForInverse();
+
+      const left = [];
+      const right = [];
+
+      // どちらの枝に追加するか
+      const pushPoint = (x, y) => {
+        const p = { x, y };
+        if (x < 0) left.push(p);
+        else right.push(p);
+      };
+
+      // 境界との交点（y=±10）を入れるためのヘルパ
+      const boundaryPointForY = (targetY) => {
+        // y = a/x → x = a/y
+        // ただし x=0 を避ける
+        const x = a / targetY;
+        if (!isFinite(x)) return null;
+        if (Math.abs(x) < 1e-6) return null;
+        return { x, y: targetY };
+      };
+
+      // 左右をまとめて処理（x の符号で left/right に振り分け）
+      let prevInside = null;
+      let prevX = null;
+      let prevY = null;
+
+      for (const x of xs){
+        const y = a / x;
+        const inside = (y >= Y_MIN && y <= Y_MAX);
+
+        // inside 状態が切り替わるとき、境界点を追加する
+        if (prevInside !== null && prevInside !== inside){
+          // 境界は ±10 のどちら側か
+          const targetY = (prevY > Y_MAX || y > Y_MAX) ? Y_MAX : (prevY < Y_MIN || y < Y_MIN) ? Y_MIN : null;
+          if (targetY !== null){
+            const bp = boundaryPointForY(targetY);
+            if (bp){
+              // bp.x が枝（左/右）と一致しているときだけ追加
+              if ((bp.x < 0 && prevX < 0) || (bp.x > 0 && prevX > 0) || (bp.x < 0 && x < 0) || (bp.x > 0 && x > 0)){
+                // 表示範囲の外に飛びすぎないように x も -10〜10 に収める
+                if (bp.x >= X_MIN && bp.x <= X_MAX){
+                  pushPoint(bp.x, bp.y);
+                }
+              }
+            }
+          }
+        }
+
+        if (inside){
+          pushPoint(x, y);
+        }
+
+        prevInside = inside;
+        prevX = x;
+        prevY = y;
+      }
+
+      // さらに「枝が短く見える」ケースを防ぐ：
+      // a が小さいと y が常に範囲内になり、OK。
+      // a が大きい場合、境界点が入るので OK。
+      return { left, right };
+    }
+
+    function buildData(type, a, b){
+      // 誤差対策
+      a = round1(a); b = round1(b);
+
+      if (type === 'inv'){
+        return buildInverseData(a);
+      }
+
+      // それ以外は等間隔サンプリングで十分滑らか
+      const xs = range(X_MIN, X_MAX, 0.05);
+      const pts = [];
+
+      for (const x of xs){
+        let y;
+        if (type === 'prop') y = a * x;
+        else if (type === 'lin') y = a * x + b;
+        else if (type === 'quad') y = a * x * x;
+        else y = 0;
+
+        // 表示範囲内だけ（範囲外は描かない方が教育的に見やすい）
+        if (y >= Y_MIN && y <= Y_MAX){
+          pts.push({ x, y });
+        } else {
+          // 端に近いときの見た目のため、境界に近い点を置く（直線や放物線の「端まで伸びる」感）
+          // ※グラフが極端に飛ぶときのノイズを避けるため、ここは無理に補完しない。
+        }
+      }
+
+      return { pts };
+    }
+
+    // --- Chart.js 準備 ---
+    const ctx = document.getElementById('chart');
+
+    const chart = new Chart(ctx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: 'f(x)',
+            data: [],
+            showLine: true,
+            pointRadius: 0,
+            borderWidth: 2,
+          },
+          // 反比例の左枝
+          {
+            label: 'left',
+            data: [],
+            showLine: true,
+            pointRadius: 0,
+            borderWidth: 2,
+            hidden: true,
+          },
+          // 反比例の右枝
+          {
+            label: 'right',
+            data: [],
+            showLine: true,
+            pointRadius: 0,
+            borderWidth: 2,
+            hidden: true,
+          },
+        ]
+      },
+      options: {
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const x = ctx.parsed.x;
+                const y = ctx.parsed.y;
+                return `x=${x.toFixed(2)}, y=${y.toFixed(2)}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            type: 'linear',
+            min: X_MIN,
+            max: X_MAX,
+            grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() },
+            border: { color: getComputedStyle(document.documentElement).getPropertyValue('--axis').trim() },
+            ticks: { stepSize: 1, color: getComputedStyle(document.documentElement).getPropertyValue('--text').trim() },
+            title: { display: true, text: 'x', color: getComputedStyle(document.documentElement).getPropertyValue('--text').trim() }
+          },
+          y: {
+            min: Y_MIN,
+            max: Y_MAX,
+            grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() },
+            border: { color: getComputedStyle(document.documentElement).getPropertyValue('--axis').trim() },
+            ticks: { stepSize: 1, color: getComputedStyle(document.documentElement).getPropertyValue('--text').trim() },
+            title: { display: true, text: 'y', color: getComputedStyle(document.documentElement).getPropertyValue('--text').trim() }
+          }
+        }
+      }
+    });
+
+    // --- UI 更新 ---
+    function setActiveTab(type){
+      currentType = type;
+      [...tabsEl.querySelectorAll('.tab')].forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.type === type);
+      });
+
+      // b は一次関数のみ
+      bRowEl.style.display = (type === 'lin') ? 'flex' : 'none';
+
+      // 説明テキスト
+      if (type === 'prop'){
+        noteEl.textContent = 'a を変えると、原点を通る直線の傾きが変わります。a が負だと右下がり。';
+      } else if (type === 'inv'){
+        noteEl.textContent = 'a を変えると、双曲線の広がり方が変わります（x=0 は定義できません）。';
+      } else if (type === 'lin'){
+        noteEl.textContent = 'a は傾き、b は切片です。b を動かすとグラフが上下に平行移動します。';
+      } else if (type === 'quad'){
+        noteEl.textContent = 'a を変えると、放物線の開き方（細い/広い）と上向き/下向きが変わります。';
+      }
+
+      render();
+    }
+
+    function setSliderLabels(){
+      const a = round1(parseFloat(aEl.value));
+      const b = round1(parseFloat(bEl.value));
+
+      // 表示は「分数化」した値も併記（見比べのため）
+      // 例：0.5（=1/2）
+      const aParts = formatNumberParts(a);
+      const aFrac = (aParts.isInt) ? aParts.body : (aParts.sign ? `- ${aParts.body}` : aParts.body);
+      aValEl.textContent = `${a.toFixed(1)}（=${aFrac}）`;
+
+      const bParts = formatNumberParts(b);
+      const bFrac = (bParts.isInt) ? (bParts.sign ? `-${bParts.body}` : bParts.body) : (bParts.sign ? `- ${bParts.body}` : bParts.body);
+      bValEl.textContent = `${b.toFixed(1)}（=${bFrac}）`;
+    }
+
+    function render(){
+      const a = round1(parseFloat(aEl.value));
+      const b = round1(parseFloat(bEl.value));
+
+      setSliderLabels();
+
+      // 数式表示
+      eqEl.textContent = buildEquation(currentType, a, b);
+
+      // データ作成
+      const data = buildData(currentType, a, b);
+
+      // データ反映
+      if (currentType === 'inv'){
+        chart.data.datasets[0].hidden = true;
+        chart.data.datasets[1].hidden = false;
+        chart.data.datasets[2].hidden = false;
+        chart.data.datasets[1].data = data.left;
+        chart.data.datasets[2].data = data.right;
+      } else {
+        chart.data.datasets[0].hidden = false;
+        chart.data.datasets[1].hidden = true;
+        chart.data.datasets[2].hidden = true;
+        chart.data.datasets[0].data = data.pts;
+      }
+
+      chart.update('none');
+    }
+
+    // --- イベント ---
+    tabsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab');
+      if (!btn) return;
+      setActiveTab(btn.dataset.type);
+    });
+
+    aEl.addEventListener('input', render);
+    bEl.addEventListener('input', render);
+
+    btnReset.addEventListener('click', () => {
+      aEl.value = '1';
+      bEl.value = '0';
+      render();
+    });
+
+    btnRandom.addEventListener('click', () => {
+      // -10〜10 の 0.1 刻みでランダム
+      const rand01 = () => (Math.round((Math.random() * 20 - 10) * 10) / 10).toFixed(1);
+      aEl.value = rand01();
+      bEl.value = rand01();
+      render();
+    });
+
+    // 初期表示
+    render();
+
+    // キーボード操作（おまけ）
+    //  Tab: 関数切り替え（順送り）
+    //  ↑↓: a を少し動かす
+    //  ←→: b を少し動かす（一次関数のとき）
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab'){
+        e.preventDefault();
+        const order = ['prop','inv','lin','quad'];
+        const idx = order.indexOf(currentType);
+        setActiveTab(order[(idx + 1) % order.length]);
+      }
+      const step = 0.1;
+      const a = round1(parseFloat(aEl.value));
+      const b = round1(parseFloat(bEl.value));
+      if (e.key === 'ArrowUp'){
+        aEl.value = String(Math.min(10, round1(a + step)));
+        render();
+      }
+      if (e.key === 'ArrowDown'){
+        aEl.value = String(Math.max(-10, round1(a - step)));
+        render();
+      }
+      if (currentType === 'lin' && e.key === 'ArrowRight'){
+        bEl.value = String(Math.min(10, round1(b + step)));
+        render();
+      }
+      if (currentType === 'lin' && e.key === 'ArrowLeft'){
+        bEl.value = String(Math.max(-10, round1(b - step)));
+        render();
+      }
+    });
+  </script>
+</body>
+</html>
+```
+
+---
+
+## README.md
+
+```md
+# 関数グラフ・シミュレーター（比例・反比例・一次関数・二次関数）
+
+中学生が **関数の特性（比例・反比例・一次関数・二次関数）** を直感的に理解できるように作った、ブラウザで動くインタラクティブ教材です。
+
+- ✅ 単一ファイル `index.html` だけで動作（ライブラリは CDN 読み込み）
+- ✅ 係数（a, b）をスライダーで変更 → グラフがリアルタイムで変化
+- ✅ x,y の表示範囲は **-10〜10**（軸・グリッドを明確に表示）
+- ✅ 数式表示は学習に合わせて「省略」「分数化」「符号位置」を丁寧に処理
+
+## 対応している関数
+
+- **比例**：`y = ax`
+- **反比例**：`y = a/x`
+- **一次関数**：`y = ax + b`
+- **二次関数**：`y = ax²`
+
+## 使い方
+
+### 1) ローカルで動かす
+
+1. このリポジトリをダウンロード（または clone）
+2. `index.html` をダブルクリックしてブラウザで開くだけ
+
+### 2) GitHub Pages で公開する
+
+1. GitHub にリポジトリを作成し、`index.html` を置いて push
+2. GitHub の **Settings → Pages**
+3. Branch を `main`（または `master`）に設定 → Save
+4. 表示された URL にアクセス
+
+## 教育的ねらい（授業で使う観点）
+
+### 1) 係数 a の意味を「見た目」でつかむ
+
+- 比例・一次関数：**傾き**（右上がり/右下がり、急/ゆる）
+- 二次関数：**開き方**（細い/広い、上に開く/下に開く）
+- 反比例：**広がり方**（原点付近の急変、左右に分かれる形）
+
+### 2) 係数 b は「平行移動」
+
+一次関数だけ `b` を操作できるようにし、
+**グラフが上下に平行移動する**ことを体感できます。
+
+### 3) 数式表示を学習に寄せる（重要）
+
+この教材は、数式が「教科書っぽい表記」になるように工夫しています。
+
+- 小数係数は **分数表記に変換**（例：0.5 → 1/2）
+- マイナスは分数の前に表示（例：`y = - 2/x`）
+- 係数が 1 のときは省略（`y = x`）、-1 のときは `-` のみ（`y = -x`）
+- 一次関数で a=0 のときは `0x` と書かず **定数だけ**（例：`y = 3`）
+- すべて 0 のときは `y = 0`
+
+## 実装上のポイント
+
+- グラフ描画：**Chart.js**
+- 反比例（`y=a/x`）は **x=0 付近を細かくサンプリング**し、
+  係数 a が小さい場合でもグラフが不自然に途切れて見えないようにしています。
+- `index.html` のコード内に日本語コメントを多めに入れてあります。
+
+## カスタマイズ例
+
+- 表示範囲（-10〜10）を変えたい → `X_MIN / X_MAX / Y_MIN / Y_MAX` を変更
+- スライダーの範囲を変えたい → `input[type=range]` の `min/max/step` を変更
+
+## ライセンス
+
+授業用途・個人用途で自由に使ってください。
+（校内配布・改変も OK。公開するときは一言リンクがあると嬉しいです。）
+```
